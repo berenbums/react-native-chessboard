@@ -94,39 +94,39 @@ export const Skia = {
   RuntimeEffect: {
     Make: () => null,
   },
-  Path: {
-    // Records what the dots layer adds so tests can assert on the geometry.
-    Make: () => {
-      const circles: Array<{ x: number; y: number; radius: number }> = [];
-      const rects: unknown[] = [];
+  Path: (() => {
+    // Records the geometry each factory builds so tests can assert on it.
+    // Like a real SkPath since Skia 2.14, the mock has no mutating add* methods.
+    const makePath = (
+      circles: Array<{ x: number; y: number; radius: number }> = [],
+      rects: unknown[] = []
+    ) => {
       const path = {
         __mock: 'SkPath',
         circles,
         rects,
         fillType: 0,
-        addCircle: (x: number, y: number, radius: number) => {
-          circles.push({ x, y, radius });
-          return path;
-        },
-        addRect: (r: unknown) => {
-          rects.push(r);
-          return path;
-        },
         setFillType: (fillType: number) => {
           path.fillType = fillType;
           return path;
         },
       };
       return path;
-    },
-    // Records the operands so tests can assert what was subtracted from what.
-    MakeFromOp: (one: unknown, two: unknown, op: number) => ({
-      __mock: 'SkPath',
-      op,
-      one,
-      two,
-    }),
-  },
+    };
+    return {
+      Make: () => makePath(),
+      Circle: (x: number, y: number, radius: number) =>
+        makePath([{ x, y, radius }]),
+      Rect: (r: unknown) => makePath([], [r]),
+      // Records the operands so tests can assert what was subtracted from what.
+      MakeFromOp: (one: unknown, two: unknown, op: number) => ({
+        __mock: 'SkPath',
+        op,
+        one,
+        two,
+      }),
+    };
+  })(),
 };
 
 export default {
