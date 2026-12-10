@@ -123,28 +123,33 @@ const Dot: React.FC<DotProps> = ({
   // piece at all — instead the square minus a circle leaves shaded corners
   // around it. One path each, because a Skia Path carries a single paint;
   // the unused one stays empty.
+  // Paths are built through the Skia.Path factories: since Skia 2.14 an
+  // SkPath is immutable and no longer has addCircle/addRect.
   const dotPath = useDerivedValue(() => {
-    const p = Skia.Path.Make();
     const { moves } = displayed.get();
     const t = progress.get();
-    if (index >= moves.length || t <= 0 || isCapture.get()) return p;
+    if (index >= moves.length || t <= 0 || isCapture.get()) {
+      return Skia.Path.Make();
+    }
 
     const pos = squareToPosition(moves[index], pieceSize, flipped);
-    p.addCircle(pos.x + half, pos.y + half, radius * t);
-    return p;
+    return Skia.Path.Circle(pos.x + half, pos.y + half, radius * t);
   });
 
   const capturePath = useDerivedValue(() => {
-    const square = Skia.Path.Make();
     const { moves } = displayed.get();
     const t = progress.get();
-    if (index >= moves.length || t <= 0 || !isCapture.get()) return square;
+    if (index >= moves.length || t <= 0 || !isCapture.get()) {
+      return Skia.Path.Make();
+    }
 
     const pos = squareToPosition(moves[index], pieceSize, flipped);
-    square.addRect(rect(pos.x, pos.y, pieceSize, pieceSize));
-
-    const hole = Skia.Path.Make();
-    hole.addCircle(pos.x + half, pos.y + half, pieceSize * CAPTURE_INNER);
+    const square = Skia.Path.Rect(rect(pos.x, pos.y, pieceSize, pieceSize));
+    const hole = Skia.Path.Circle(
+      pos.x + half,
+      pos.y + half,
+      pieceSize * CAPTURE_INNER
+    );
 
     // Falls back to the plain square if the op ever fails, which is visible
     // rather than silently blank.

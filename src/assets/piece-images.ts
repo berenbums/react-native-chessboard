@@ -18,7 +18,14 @@ const resolveSpriteUri = (source: ImageSourcePropType): string | null => {
   if (typeof source === 'string') {
     return source;
   }
-  if (source && !Array.isArray(source) && typeof source.uri === 'string') {
+  // `'uri' in source` rather than Array.isArray: since RN 0.88 the source
+  // type includes a readonly array, which Array.isArray does not narrow away.
+  if (
+    source &&
+    typeof source === 'object' &&
+    'uri' in source &&
+    typeof source.uri === 'string'
+  ) {
     return source.uri;
   }
   return null;
